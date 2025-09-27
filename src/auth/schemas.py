@@ -1,7 +1,28 @@
 from pydantic import BaseModel, Field
 import uuid
-from datetime import datetime, date
-from typing import Optional
+from datetime import datetime
+from typing import Optional, List
+from src.books.models import Book
+
+class UsersResponseSchema(BaseModel):
+    users: List["UserModel"]
+    total: int
+
+class UserModel(BaseModel):
+    uid: uuid.UUID
+    username: str
+    email: str
+    password_hash: str = Field(exclude=True)
+    first_name: str
+    last_name: str
+    is_verified: bool
+    role: str
+    created_at: datetime
+    updated_at: datetime
+    
+class UserBooksModel(UserModel):
+    books: List[Book]
+
 
 class AuthLoginSchema(BaseModel):
     email: str = Field(..., pattern=r'^[\w\.-]+@[\w\.-]+\.\w+$')

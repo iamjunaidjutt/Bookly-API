@@ -1,8 +1,13 @@
 from pydantic import BaseModel
 import uuid
 from datetime import datetime, date
-from typing import Optional
-    
+from typing import Optional, List
+from .models import Book
+
+class BooksResponseSchema(BaseModel):
+    books: List[Book]
+    total: int
+
 class BookCreateSchema(BaseModel):
     title: str
     author: str
@@ -10,6 +15,7 @@ class BookCreateSchema(BaseModel):
     published_date: date
     page_count: int
     language: str
+    user_id: Optional[uuid.UUID] = None
 
 class BookUpdateSchema(BaseModel):
     title: Optional[str] = None
@@ -18,3 +24,5 @@ class BookUpdateSchema(BaseModel):
     published_date: Optional[date] = None
     page_count: Optional[int] = None
     language: Optional[str] = None
+    user_id: Optional[uuid.UUID] = None
+    updated_at: datetime = datetime.now()

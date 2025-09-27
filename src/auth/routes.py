@@ -1,12 +1,12 @@
 import uuid
 from fastapi import APIRouter, status, HTTPException
-from src.auth.dependencies import refresh_token_bearer_dependency, access_token_bearer_dependency
+from src.auth.dependencies import refresh_token_bearer_dependency, access_token_bearer_dependency, get_current_user_dependency, role_checker_dependency
 from .models import User
 from src.db.main import get_session_dependency
 from .service import UserService
-from .utils import verify_password, create_access_token
+from .utils import verify_password, create_access_token, Role
 from datetime import datetime, timedelta
-from src.auth.schemas import UserCreateSchema, UserUpdateSchema, AuthLoginSchema
+from src.auth.schemas import UserBooksModel, UserCreateSchema, UserUpdateSchema, AuthLoginSchema, UsersResponseSchema
 from fastapi.responses import JSONResponse
 from src.db.redis import add_jti_to_blocklist
 
@@ -67,10 +67,14 @@ async def get_new_access_token(token_details: dict = refresh_token_bearer_depend
         status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid Or expired token"
     )
 
-@user_router.get("/", response_model=list[User])
-async def get_all_users(session: get_session_dependency, limit: int = 10, offset: int = 0) -> list[User]:
+@auth_router.get("/me", response_model=UserBooksModel, dependencies=[role_checker_dependency([Role.ADMIN.value])])
+async def get_current_user(user=get_current_user_dependency) -> UserBooksModel:
+    return user
+
+@user_router.get("/", response_model=UsersResponseSchema)
+async def get_all_users(session: get_session_dependency, limit: int = 10, offset: int = 0) -> UsersResponseSchema:
     users_list = await user_service.get_all_users(session, limit=limit, offset=offset)
-    return users_list
+    return {"users": users_list , "total": len(users_list)}
 
 @user_router.get("/{user_id}", response_model=User)
 async def get_user_by_id(user_id: str, session: get_session_dependency) -> User:

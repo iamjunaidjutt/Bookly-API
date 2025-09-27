@@ -1,10 +1,14 @@
+from typing import Any, List
 from fastapi import Request, status, Depends
 from fastapi.security import HTTPBearer
 from fastapi.security.http import HTTPAuthorizationCredentials
+
+from src.auth.models import User
 from .utils import decode_token
 from fastapi.exceptions import HTTPException
 from src.db.redis import token_in_blocklist
-
+from src.db.main import get_session_dependency
+from src.auth.service import UserService
 
 class TokenBearer(HTTPBearer):
 
@@ -69,3 +73,36 @@ class RefreshTokenBearer(TokenBearer):
 
 access_token_bearer_dependency = Depends(AccessTokenBearer())
 refresh_token_bearer_dependency = Depends(RefreshTokenBearer())
+
+
+async def get_current_user(
+    session: get_session_dependency,
+    token_details: dict = access_token_bearer_dependency
+):
+    user_email = token_details["user"]["email"]
+    
+    user_service = UserService()
+
+    user = await user_service.get_user_by_email(session, user_email)
+
+    return user
+
+
+get_current_user_dependency = Depends(get_current_user)
+
+
+class RoleChecker:
+    def __init__(self, allowed_roles: List[str]) -> None:
+        self.allowed_roles = allowed_roles
+
+    def __call__(self, current_user: User = get_current_user_dependency) -> Any:
+        print(current_user.role, self.allowed_roles)
+        if current_user.role in self.allowed_roles:
+            return True
+
+        raise HTTPException(
+            status_code = status.HTTP_403_FORBIDDEN,
+            detail="You are not allowed to perform this action."
+        )
+        
+role_checker_dependency = lambda roles: Depends(RoleChecker(roles))

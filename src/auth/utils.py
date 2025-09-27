@@ -2,9 +2,11 @@ from passlib.context import CryptContext
 
 from datetime import datetime, timedelta
 import jwt
+from sqlalchemy import Enum
 from src.config import Config
 import uuid
 import logging
+from enum import Enum
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -59,3 +61,9 @@ def decode_token(token: str) -> dict:
     except Exception as e:
         logging.exception(e)
         return None
+    
+
+class Role(Enum):
+    ADMIN = "admin"
+    USER = "user"
+    MODERATOR = "moderator"

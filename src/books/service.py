@@ -1,9 +1,8 @@
 from sqlmodel.ext.asyncio.session import AsyncSession
 import uuid
 from sqlmodel import select
-from .models import Book
+from src.db.models import Book
 from .schemas import BookCreateSchema, BookUpdateSchema
-from datetime import datetime, date
 
 class BookService:
     
@@ -11,7 +10,7 @@ class BookService:
         pass
         
     async def get_all_books(self, session: AsyncSession, limit: int = 10, offset: int = 0):
-        query = select(Book).offset(offset).limit(limit)
+        query = select(Book).offset(offset).limit(limit).order_by(Book.created_at.desc())
         result = await session.execute(query)
         return result.scalars().all()
     

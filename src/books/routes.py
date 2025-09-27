@@ -1,7 +1,6 @@
 from fastapi import APIRouter, status, HTTPException
 from src.auth.utils import Role
-from src.books.schemas import BookCreateSchema, BooksResponseSchema, BookUpdateSchema
-from .models import Book
+from src.books.schemas import BookCreateSchema, BookDetailModel, BooksResponseSchema, BookUpdateSchema, Book
 from src.db.main import get_session_dependency
 from .service import BookService
 import uuid
@@ -30,8 +29,8 @@ async def create_a_book(book_data: BookCreateSchema, session: get_session_depend
     return new_book
 
 
-@book_router.get("/{book_id}", response_model=Book, dependencies=[role_checker])
-async def get_book(book_id: str, session: get_session_dependency, token_details: dict = access_token_bearer_dependency) -> Book:
+@book_router.get("/{book_id}", response_model=BookDetailModel, dependencies=[role_checker])
+async def get_book(book_id: str, session: get_session_dependency, token_details: dict = access_token_bearer_dependency) -> BookDetailModel:
     try:
         book_uuid = uuid.UUID(book_id)
         book = await book_service.get_book(session, book_uuid)

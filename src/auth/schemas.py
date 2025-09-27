@@ -2,7 +2,8 @@ from pydantic import BaseModel, Field
 import uuid
 from datetime import datetime
 from typing import Optional, List
-from src.books.models import Book
+from src.db.models import Book
+from src.reviews.schemas import ReviewModel
 
 class UsersResponseSchema(BaseModel):
     users: List["UserModel"]
@@ -22,6 +23,7 @@ class UserModel(BaseModel):
     
 class UserBooksModel(UserModel):
     books: List[Book]
+    reviews: List[ReviewModel]
 
 
 class AuthLoginSchema(BaseModel):

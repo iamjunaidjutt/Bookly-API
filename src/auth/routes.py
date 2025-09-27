@@ -1,7 +1,7 @@
 import uuid
 from fastapi import APIRouter, status, HTTPException
 from src.auth.dependencies import refresh_token_bearer_dependency, access_token_bearer_dependency, get_current_user_dependency, role_checker_dependency
-from .models import User
+from src.db.models import User
 from src.db.main import get_session_dependency
 from .service import UserService
 from .utils import verify_password, create_access_token, Role

@@ -5,7 +5,6 @@ from typing import Annotated
 from sqlalchemy.ext.asyncio.session import AsyncSession
 from sqlalchemy.orm import sessionmaker
 from src.config import Config
-from src.books.models import Book
 
 
 engine = AsyncEngine(create_engine(

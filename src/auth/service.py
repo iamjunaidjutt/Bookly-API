@@ -1,5 +1,5 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from .models import User
+from src.db.models import User
 from .schemas import UserCreateSchema, UserUpdateSchema
 import uuid
 from .utils import generate_hash_password

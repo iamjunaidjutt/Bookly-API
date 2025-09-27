@@ -1,0 +1,26 @@
+from pydantic import BaseModel, Field
+import uuid
+from datetime import datetime, date
+from typing import Optional
+
+class AuthLoginSchema(BaseModel):
+    email: str = Field(..., pattern=r'^[\w\.-]+@[\w\.-]+\.\w+$')
+    password: str = Field(..., min_length=6)
+
+class UserCreateSchema(BaseModel):
+    username: str = Field(..., min_length=3, max_length=50)
+    email: str = Field(..., pattern=r'^[\w\.-]+@[\w\.-]+\.\w+$')
+    first_name: str = Field(..., min_length=1, max_length=50)
+    last_name: str = Field(..., min_length=1, max_length=50)
+    password: str = Field(..., min_length=6)
+    is_verified: bool = Field(default=False)
+    role: Optional[str] = Field(default='user')
+    
+class UserUpdateSchema(BaseModel):
+    username: Optional[str] = Field(None, min_length=3, max_length=50)
+    email: Optional[str] = Field(None, pattern=r'^[\w\.-]+@[\w\.-]+\.\w+$')
+    first_name: Optional[str] = Field(None, min_length=1, max_length=50)
+    last_name: Optional[str] = Field(None, min_length=1, max_length=50)
+    password: Optional[str] = Field(None, min_length=6)
+    is_verified: Optional[bool] = None
+    role: Optional[str] = Field(default='user')

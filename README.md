@@ -1,6 +1,6 @@
 # 📚 Bookly API
 
-A comprehensive REST API for managing books, reviews, and users with authentication and role-based access control. Built with FastAPI, featuring async operations, JWT authentication, background tasks, and comprehensive documentation.
+Bookly API is a production-ready asynchronous REST API for book management, reviews, and user tagging built with FastAPI, PostgreSQL, Redis, and Celery.
 
 ![Swagger UI Documentation](./public/Bookly-API-Swagger-UI.png)
 
@@ -68,8 +68,8 @@ A comprehensive REST API for managing books, reviews, and users with authenticat
 
 ### 1. Clone the Repository
 ```bash
-git clone <repository-url>
-cd FastAPI
+git clone https://github.com/iamjunaidjutt/Bookly-API.git
+cd Bookly-API
 ```
 
 ### 2. Install Dependencies
@@ -78,7 +78,11 @@ pip install -r requirements.txt
 ```
 
 ### 3. Environment Setup
-Create a `.env` file in the root directory:
+Copy the example environment file and fill in your values:
+
+```bash
+cp .env.example .env
+```
 
 ```env
 # Database

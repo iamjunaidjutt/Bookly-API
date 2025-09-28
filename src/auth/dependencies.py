@@ -10,6 +10,7 @@ from src.db.main import get_session_dependency
 from src.auth.service import UserService
 
 from src.errors import (
+    AccountNotVerified,
     InvalidToken,
     RefreshTokenRequired,
     AccessTokenRequired,
@@ -89,10 +90,10 @@ class RoleChecker:
         self.allowed_roles = allowed_roles
 
     def __call__(self, current_user: User = get_current_user_dependency) -> Any:
-        print(current_user.role, self.allowed_roles)
+        if not current_user.is_verified:
+            raise AccountNotVerified()
         if current_user.role in self.allowed_roles:
             return True
-
         raise InsufficientPermission()
         
 role_checker_dependency = lambda roles: Depends(RoleChecker(roles))

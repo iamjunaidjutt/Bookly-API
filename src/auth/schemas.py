@@ -47,3 +47,16 @@ class UserUpdateSchema(BaseModel):
     password: Optional[str] = Field(None, min_length=6)
     is_verified: Optional[bool] = None
     role: Optional[str] = Field(default='user')
+    
+    
+class EmailModel(BaseModel):
+    addresses : List[str]
+    
+    
+class PasswordResetRequestModel(BaseModel):
+    email: str
+
+
+class PasswordResetConfirmModel(BaseModel):
+    new_password: str
+    confirm_new_password: str

@@ -36,11 +36,10 @@ class UserService:
         await session.refresh(new_user)
         return new_user
     
-    async def update_user(self, session: AsyncSession, user: UserUpdateSchema):
-        db_user = await self.get_user_by_id(session, user.uid)
+    async def update_user(self, session: AsyncSession, db_user: User, user_update: UserUpdateSchema):
         if not db_user:
             return None
-        user_data = user.model_dump(exclude_unset=True)
+        user_data = user_update.model_dump(exclude_unset=True)
         for key, value in user_data.items():
             if key == "password":
                 value = generate_hash_password(value)

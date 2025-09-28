@@ -61,6 +61,16 @@ class InvalidUUIDFormat(BooklyException):
     pass
 
 
+class PasswordMismatch(BooklyException):
+    """Password confirmation does not match"""
+    pass
+
+
+class AccountNotVerified(Exception):
+    """Exception raised when the user account is not verified."""
+    pass
+
+
 def create_exception_handler(
     status_code: int, initial_detail: Any
 ) -> Callable[[Request, Exception], JSONResponse]:
@@ -216,6 +226,29 @@ def register_error_handlers(app: FastAPI):
             initial_detail={
                 "message": "Invalid UUID format provided",
                 "error_code": "invalid_uuid_format",
+            },
+        ),
+    )
+
+    app.add_exception_handler(
+        PasswordMismatch,
+        create_exception_handler(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            initial_detail={
+                "message": "Password confirmation does not match",
+                "error_code": "password_mismatch",
+            },
+        ),
+    )
+    
+    app.add_exception_handler(
+        AccountNotVerified,
+        create_exception_handler(
+            status_code=status.HTTP_403_FORBIDDEN,
+            initial_detail={
+                "message": "Account Not Verified",
+                "error_code": "account_not_verified",
+                "resolution": "Please check your email for verification details"
             },
         ),
     )

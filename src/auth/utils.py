@@ -7,6 +7,9 @@ from src.config import Config
 import uuid
 import logging
 from enum import Enum
+from itsdangerous import URLSafeTimedSerializer, SignatureExpired, BadSignature
+from fastapi import HTTPException
+
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -67,3 +70,27 @@ class Role(Enum):
     ADMIN = "admin"
     USER = "user"
     MODERATOR = "moderator"
+    
+    
+serializer = URLSafeTimedSerializer(
+    secret_key=Config.JWT_SECRET, salt="email-configuration"
+)
+
+def create_url_safe_token(data: dict, expiration=3600) -> str:
+    """
+    Create a URL-safe token with an expiration time.
+    """
+    return serializer.dumps(data, salt="email-configuration")
+
+def decode_url_safe_token(token: str, max_age=3600) -> dict:
+    """
+    Decode a URL-safe token and check for expiration.
+    """
+    try:
+        # Deserialize the token and check if it's expired
+        data = serializer.loads(token, salt="email-configuration", max_age=max_age)
+        return data
+    except SignatureExpired:
+        raise HTTPException(status_code=400, detail="Token has expired")
+    except BadSignature:
+        raise HTTPException(status_code=400, detail="Invalid token")

@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from src.books.routes import book_router
 from src.auth.routes import user_router, auth_router
+from src.errors import register_error_handlers
 from src.reviews.routes import review_router
 from src.tags.routes import tags_router
 
@@ -17,6 +18,8 @@ app = FastAPI(
     }
 )
 
+
+register_error_handlers(app)
 
 
 app.include_router(book_router, prefix=f"/api/{version}/books", tags=["books"])

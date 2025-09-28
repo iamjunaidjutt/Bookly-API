@@ -8,6 +8,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from src.auth.service import UserService
 from src.books.service import BookService
 from src.db.models import Review
+from src.errors import BookNotFound, UserNotFound, InsufficientPermission
 
 from .schemas import ReviewCreateModel
 
@@ -30,14 +31,10 @@ class ReviewService:
             new_review = Review(**review_data_dict)
 
             if not book:
-                raise HTTPException(
-                    detail="Book not found", status_code=status.HTTP_404_NOT_FOUND
-                )
+                raise BookNotFound()
 
             if not user:
-                raise HTTPException(
-                    detail="Book not found", status_code=status.HTTP_404_NOT_FOUND
-                )
+                raise UserNotFound()
 
             new_review.user = user
 
@@ -77,10 +74,7 @@ class ReviewService:
 
         review = await self.get_review(session, review_uid)
         if not review or (review.user is not user):
-            raise HTTPException(
-                detail="Cannot delete this review",
-                status_code=status.HTTP_403_FORBIDDEN,
-            )
+            raise InsufficientPermission()
 
         session.add(review)
 

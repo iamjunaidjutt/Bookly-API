@@ -1,10 +1,11 @@
-from fastapi import APIRouter, status, HTTPException
+from fastapi import APIRouter, status
 from src.auth.utils import Role
 from src.books.schemas import BookCreateSchema, BookDetailModel, BooksResponseSchema, BookUpdateSchema, Book
 from src.db.main import get_session_dependency
 from .service import BookService
 import uuid
 from src.auth.dependencies import access_token_bearer_dependency, role_checker_dependency, get_current_user_dependency
+from src.errors import BookNotFound, InvalidUUIDFormat
 
 book_router = APIRouter()
 book_service = BookService()    
@@ -36,9 +37,9 @@ async def get_book(book_id: str, session: get_session_dependency, token_details:
         book = await book_service.get_book(session, book_uuid)
         if book:
             return book 
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Book not found")
+        raise BookNotFound()
     except ValueError:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid UUID format")
+        raise InvalidUUIDFormat()
 
 
 @book_router.patch("/{book_id}", response_model=Book, dependencies=[role_checker])
@@ -47,7 +48,7 @@ async def update_book(book_id: str, book_update_data: BookUpdateSchema, session:
         book_uuid = uuid.UUID(book_id)
         book = await book_service.get_book(session, book_uuid)
         if not book:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Book not found")
+            raise BookNotFound()
 
         for key, value in book_update_data.model_dump(exclude_unset=True).items():
             setattr(book, key, value)
@@ -55,7 +56,7 @@ async def update_book(book_id: str, book_update_data: BookUpdateSchema, session:
         await book_service.update_book(session, book)
         return book
     except ValueError:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid UUID format")
+        raise InvalidUUIDFormat()
 
 
 @book_router.delete("/{book_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[role_checker])
@@ -64,9 +65,9 @@ async def delete_book(book_id: str, session: get_session_dependency, token_detai
         book_uuid = uuid.UUID(book_id)
         book = await book_service.get_book(session, book_uuid)
         if not book:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Book not found")
+            raise BookNotFound()
 
         await book_service.delete_book(session, book)
         return
     except ValueError:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid UUID format")
+        raise InvalidUUIDFormat()

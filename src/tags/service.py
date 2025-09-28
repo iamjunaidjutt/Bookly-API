@@ -1,19 +1,13 @@
-from fastapi import status
-from fastapi.exceptions import HTTPException
 from sqlmodel import desc, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from src.books.service import BookService
 from src.db.models import Tag
+from src.errors import BookNotFound, TagAlreadyExists, TagNotFound
 
 from .schemas import TagAddModel, TagCreateModel
 
 book_service = BookService()
-
-
-server_error = HTTPException(
-    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Something went wrong"
-)
 
 
 class TagService:
@@ -35,7 +29,7 @@ class TagService:
         book = await book_service.get_book(session, book_uid)
 
         if not book:
-            raise HTTPException(status_code=404, detail="Book not found")
+            raise BookNotFound()
         print("----------Tag Data:", tag_data)
         for tag_item in tag_data.tags:
             result = await session.execute(
@@ -73,9 +67,7 @@ class TagService:
         tag = result.scalars().first()
 
         if tag:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN, detail="Tag exists"
-            )
+            raise TagAlreadyExists()
 
         new_tag = Tag(name=tag_data.name)
 
@@ -110,9 +102,7 @@ class TagService:
         tag = await self.get_tag_by_uid(session, tag_uid)
 
         if not tag:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, detail="Tag does not exist"
-            )
+            raise TagNotFound()
 
         await session.delete(tag)
 

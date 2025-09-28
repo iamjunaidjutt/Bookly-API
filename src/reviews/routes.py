@@ -1,10 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlmodel.ext.asyncio.session import AsyncSession
+from fastapi import APIRouter, status
 
 from src.auth.dependencies import get_current_user_dependency, role_checker_dependency, get_session_dependency
 from src.auth.utils import Role
-from src.db.main import get_session
 from src.db.models import User
+from src.errors import ReviewNotFound
 
 from .schemas import ReviewCreateModel, ReviewsResponseSchema
 from .service import ReviewService
@@ -28,9 +27,7 @@ async def get_review(review_uid: str, session: get_session_dependency):
     review = await review_service.get_review(session, review_uid)
 
     if not review:
-        raise HTTPException(
-            detail="Review not found", status_code=status.HTTP_404_NOT_FOUND
-        )
+        raise ReviewNotFound()
 
 
 @review_router.post("/book/{book_uid}", dependencies=[user_role_checker], status_code=status.HTTP_201_CREATED)

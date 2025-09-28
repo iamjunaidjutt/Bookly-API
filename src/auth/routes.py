@@ -1,5 +1,5 @@
 import uuid
-from fastapi import APIRouter, status, HTTPException
+from fastapi import APIRouter, status
 from src.auth.dependencies import refresh_token_bearer_dependency, access_token_bearer_dependency, get_current_user_dependency, role_checker_dependency
 from src.db.models import User
 from src.db.main import get_session_dependency
@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 from src.auth.schemas import UserBooksModel, UserCreateSchema, UserUpdateSchema, AuthLoginSchema, UsersResponseSchema
 from fastapi.responses import JSONResponse
 from src.db.redis import add_jti_to_blocklist
+from src.errors import UserAlreadyExists, InvalidCredentials, UserNotFound, InvalidToken, InvalidUUIDFormat
 
 user_router = APIRouter()
 auth_router = APIRouter()
@@ -18,7 +19,7 @@ user_service = UserService()
 async def create_user(user_data: UserCreateSchema, session: get_session_dependency) -> User:
     user_email = await user_service.get_user_by_email(session, user_data.email)
     if user_email:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Email already registered")
+        raise UserAlreadyExists()
     new_user = await user_service.create_user(session, user_data)
     return new_user
 
@@ -39,7 +40,7 @@ async def login_user(auth_data: AuthLoginSchema, session: get_session_dependency
                 }
             )
     
-    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
+    raise InvalidCredentials()
 
 @auth_router.get('/logout')
 async def revoke_token(token_details: dict = access_token_bearer_dependency) -> JSONResponse:
@@ -63,9 +64,7 @@ async def get_new_access_token(token_details: dict = refresh_token_bearer_depend
 
         return JSONResponse(content={"access_token": new_access_token})
 
-    raise HTTPException(
-        status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid Or expired token"
-    )
+    raise InvalidToken()
 
 @auth_router.get("/me", response_model=UserBooksModel, dependencies=[role_checker_dependency([Role.ADMIN.value])])
 async def get_current_user(user=get_current_user_dependency) -> UserBooksModel:
@@ -83,16 +82,16 @@ async def get_user_by_id(user_id: str, session: get_session_dependency) -> User:
         user = await user_service.get_user_by_id(session, user_uuid)
         if user:
             return user 
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        raise UserNotFound()
     except ValueError:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid UUID format")
+        raise InvalidUUIDFormat()
 
 @user_router.get("/{email}", response_model=User)
 async def get_user_by_email(email: str, session: get_session_dependency) -> User:
     user = await user_service.get_user_by_email(session, email)
     if user:
         return user
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    raise UserNotFound()
 
 @user_router.get("/{user_id}", response_model=User)
 async def get_user(user_id: str, session: get_session_dependency) -> User:
@@ -101,9 +100,9 @@ async def get_user(user_id: str, session: get_session_dependency) -> User:
         user = await user_service.get_user_by_id(session, user_uuid)
         if user:
             return user 
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        raise UserNotFound()
     except ValueError:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid UUID format")
+        raise InvalidUUIDFormat()
     
 @user_router.patch("/{user_id}", response_model=User)
 async def update_user(user_id: str, user_update_data: UserUpdateSchema, session: get_session_dependency) -> User:
@@ -111,12 +110,12 @@ async def update_user(user_id: str, user_update_data: UserUpdateSchema, session:
         user_uuid = uuid.UUID(user_id)
         user = await user_service.get_user_by_id(session, user_uuid)
         if not user:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+            raise UserNotFound()
 
         await user_service.update_user(session, user_update_data)
         return user
     except ValueError:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid UUID format")
+        raise InvalidUUIDFormat()
     
 @user_router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_user(user_id: str, session: get_session_dependency):
@@ -124,9 +123,9 @@ async def delete_user(user_id: str, session: get_session_dependency):
         user_uuid = uuid.UUID(user_id)
         user = await user_service.get_user_by_id(session, user_uuid)
         if not user:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+            raise UserNotFound()
 
         await user_service.delete_user(session, user)
     except ValueError:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid UUID format")
+        raise InvalidUUIDFormat()
     return JSONResponse(content={"message": f"User with ID {user_id} has been deleted."})

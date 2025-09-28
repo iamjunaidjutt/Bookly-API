@@ -39,6 +39,18 @@ class UserCreateSchema(BaseModel):
     is_verified: bool = Field(default=False)
     role: Optional[str] = Field(default='user')
     
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "first_name": "John",
+                "last_name": "Doe",
+                "username": "johndoe",
+                "email": "johndoe123@co.com",
+                "password": "testpass123",
+            }
+        }
+    }
+    
 class UserUpdateSchema(BaseModel):
     username: Optional[str] = Field(None, min_length=3, max_length=50)
     email: Optional[str] = Field(None, pattern=r'^[\w\.-]+@[\w\.-]+\.\w+$')

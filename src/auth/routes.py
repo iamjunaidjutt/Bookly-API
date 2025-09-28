@@ -1,5 +1,5 @@
 import uuid
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, status, BackgroundTasks
 from src.auth.dependencies import refresh_token_bearer_dependency, access_token_bearer_dependency, get_current_user_dependency, role_checker_dependency
 from src.db.models import User
 from src.db.main import get_session_dependency
@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from src.db.redis import add_jti_to_blocklist
 from src.errors import UserAlreadyExists, InvalidCredentials, UserNotFound, InvalidToken, InvalidUUIDFormat, PasswordMismatch
 from src.mail import mail, create_message
-# from src.celery_tasks import send_email  # Temporarily commented out due to celery dependency
+from src.celery_tasks import send_email
 from src.config import Config
 
 user_router = APIRouter()
@@ -21,7 +21,7 @@ user_service = UserService()
 admin_role_checker = role_checker_dependency([Role.ADMIN.value])
 
 @auth_router.post("/signup", status_code=status.HTTP_201_CREATED, response_model=User)
-async def create_user(user_data: UserCreateSchema, session: get_session_dependency) -> User:
+async def create_user(user_data: UserCreateSchema, session: get_session_dependency, bg_tasks: BackgroundTasks) -> User:
     user_email = await user_service.get_user_by_email(session, user_data.email)
     if user_email:
         raise UserAlreadyExists()
@@ -109,12 +109,9 @@ async def create_user(user_data: UserCreateSchema, session: get_session_dependen
     </div>
     """
 
-    message = create_message(
-        recipients=[new_user.email], subject="Verify your email", body=html_message
-    )
 
-    await mail.send_message(message)
-
+    send_email.delay([new_user.email], "Verify your email", html_message)    
+    
     return {
         "message": "Account Created! Check email to verify your account",
         "user": new_user,
@@ -247,8 +244,7 @@ async def send_mail(emails: EmailModel, current_user: dict = get_current_user_de
     """
     subject = "Welcome to our app"
 
-    message = create_message(recipients=emails, subject=subject, body=html)
-    await mail.send_message(message)
+    send_email.delay(emails, subject, html)
 
     return {"message": "Email sent successfully"}
 
@@ -332,8 +328,7 @@ async def password_reset_request(email_data: PasswordResetRequestModel, session:
     """
     subject = "Reset Your Password"
 
-    message = create_message(recipients=[email], subject=subject, body=html_message)
-    await mail.send_message(message)
+    send_email.delay([email], subject, html_message)
     
     return JSONResponse(
         content={

@@ -8,24 +8,39 @@ from src.tags.routes import tags_router
 
 
 version = "v1"
+description = """
+A REST API for a book review web service.
+
+This REST API is able to;
+- Create Read Update And delete books
+- Add reviews to books
+- Add tags to Books e.t.c.
+    """
+
+version_prefix ="/api/{version}"
 
 app = FastAPI(
-    title="Bookly API",
+    title="Bookly",
+    description=description,
     version=version,
-    description="A REST API for managing books, reviews, and users with authentication and role-based access control.",
+    license_info={"name": "MIT License", "url": "https://opensource.org/license/mit"},
     contact={
-        "name": "iamjunaidjutt",
-        "email": "info.iamjunaidjutt@gmail.com"
-    }
+        "name": "Muhammad Junaid",
+        "url": "https://github.com/iamjunaidjutt",
+        "email": "info.iamjunaidjutt@gmail.com",
+    },
+    terms_of_service="httpS://example.com/tos",
+    openapi_url=f"{version_prefix}/openapi.json",
+    docs_url=f"{version_prefix}/docs",
+    redoc_url=f"{version_prefix}/redoc"
 )
-
 
 register_error_handlers(app)
 register_middleware(app)
 
 
-app.include_router(book_router, prefix=f"/api/{version}/books", tags=["books"])
-app.include_router(auth_router, prefix=f"/api/{version}/auth", tags=["auth"])
-app.include_router(user_router, prefix=f"/api/{version}/users", tags=["users"])
-app.include_router(review_router, prefix=f"/api/{version}/reviews", tags=["reviews"])
-app.include_router(tags_router, prefix=f"/api/{version}/tags", tags=["tags"])
+app.include_router(book_router, prefix=f"{version_prefix}/books", tags=["books"])
+app.include_router(auth_router, prefix=f"{version_prefix}/auth", tags=["auth"])
+app.include_router(user_router, prefix=f"{version_prefix}/users", tags=["users"])
+app.include_router(review_router, prefix=f"{version_prefix}/reviews", tags=["reviews"])
+app.include_router(tags_router, prefix=f"{version_prefix}/tags", tags=["tags"])
